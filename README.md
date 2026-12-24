@@ -23,7 +23,9 @@ A menu bar app that listens for “Hey Claude”, checks that it's you, asks **�
 You need an Apple silicon Mac on macOS 26 or later, the [Claude desktop app](https://claude.ai/download), and Apple's free Command Line Tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/anm0lmishra/hey-claude.git && cd hey-claude && scripts/setup.sh --install
+git clone https://github.com/anm0lmishra/hey-claude.git
+cd hey-claude
+scripts/setup.sh --install
 ```
 
 This downloads the speech engine and models (57 MB, checked against fixed checksums), builds the app, puts it in `~/Applications` and opens it. Then, once, in its window:
@@ -68,49 +70,9 @@ One run with Opus 5.5 and two with Opus 5.6, building without `--install`, with 
 
 ### In detail
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor You
-    participant Ears as Ears<br/>(mic, 16 kHz)
-    participant PL as PhraseListener<br/>(2 spotters)
-    participant SM as SpeakerModel<br/>+ Voiceprint
-    participant App as AppModel<br/>(states)
-    participant CL as ClaudeLauncher
-    You->>Ears: “Hey Claude”
-    Ears->>PL: 20 ms frames
-    Note over PL: Wakes when speech starts,<br/>idles after 0.9 s of quiet
-    PL->>SM: just the audio of the phrase
-    SM->>App: match score
-    alt below your bar (0.55 to 0.68)
-        App-->>You: nothing happens
-    else it's you
-        App->>You: glass panel + spoken question
-        You->>Ears: “Last session” (8 s, asks twice)
-        Ears->>App: answer, if the voice matches (0.45)
-        App->>Ears: release the microphone
-        App->>CL: open(.last)
-        CL->>CL: claude://code/continue?session=last
-        CL->>CL: ⌃⌘I, only if Claude is in front
-        CL->>CL: is Claude using the mic yet?
-        CL-->>App: started, or what went wrong
-    end
-```
+<img src="docs/low-level.svg" alt="Low-level diagram: how one Hey Claude travels between the parts of the app">
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Setup
-    Setup --> Listening: mic + voice learned
-    Listening --> Asking: your “Hey Claude”
-    Asking --> Opening: “last” / “new”
-    Asking --> Listening: “never mind” or no answer
-    Opening --> Waiting: Claude has the mic
-    Waiting --> Listening: mic is free again
-    Listening --> Waiting: another app uses the mic
-    Listening --> Locked: screen locks
-    Locked --> Listening: unlocked
-```
+<img src="docs/states.svg" alt="The app's states: setup, listening, asking, opening, waiting, locked">
 
 - **Voiceprint.** Each “Hey Claude” becomes a list of numbers. Your 8 samples are averaged, and the bar is set from how much they vary, so it adapts to you.
 - **Two spotters.** One follows the whole sentence, the other restarts after each short pause, so “…anyway. Hey Claude” is caught too.
@@ -125,11 +87,11 @@ stateDiagram-v2
 The whole effect is one modifier in [`Views.swift`](Sources/HeyClaude/Views.swift):
 
 ```swift
-background(.black.opacity(0.15), in: shape)                       // keeps white text readable on white pages
-    .glassEffect(.clear.tint(.black.opacity(0.3)), in: shape)     // Liquid Glass bends and blurs what's behind
+background(.black.opacity(0.15), in: shape)
+    .glassEffect(.clear.tint(.black.opacity(0.3)), in: shape)
 ```
 
-It sits in a borderless, transparent `NSPanel` that floats above every app without taking the keyboard. [`main.swift`](Sources/HeyClaude/main.swift) slides it in from under the menu bar.
+The shade keeps white text readable on white pages; the glass blurs whatever is behind. It sits in a borderless, transparent `NSPanel` that floats above every app without taking the keyboard. [`main.swift`](Sources/HeyClaude/main.swift) slides it in from under the menu bar.
 
 ## Tech stack
 
