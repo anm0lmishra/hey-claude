@@ -1,0 +1,19 @@
+name: Build
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up from scratch, exactly as the README says
+        run: scripts/setup.sh --install
+      - name: Check that the app runs
+        run: |
+          sleep 8
+          pgrep -x HeyClaude
+          codesign --verify --deep --strict "$HOME/Applications/Hey Claude.app"

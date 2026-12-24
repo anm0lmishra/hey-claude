@@ -1,0 +1,20 @@
+# Fetched or made by scripts/setup.sh
+.cache/
+Vendor/
+Resources/models/
+
+# Build output. The app is signed with your certificate, which contains your name: never publish it.
+.build/
+build/
+
+# Signing material
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.key
+*.pem
+.env
+
+.DS_Store
